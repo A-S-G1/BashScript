@@ -1,0 +1,88 @@
+#!/bin/bash
+
+# Script to rename image files in a folder and create a backup archive
+# Usage: ./script.sh folder_path
+
+# Check if argument is provided
+if [ $# -ne 1 ]; then
+    echo "Error: Missing folder path argument"
+    echo "Usage: $(basename $0) folder_path"
+    exit 1
+fi
+
+# Assign the argument to a variable
+FOLDER_PATH=$1
+
+# Check if the folder exists
+if [ ! -d "$FOLDER_PATH" ]; then
+    echo "Error: Folder '$FOLDER_PATH' does not exist or is not a directory"
+    exit 2
+fi
+
+# Create a new folder for the renamed files
+RENAMED_FOLDER="renamed_images_$(date +%d-%m-%y)"
+mkdir -p "$RENAMED_FOLDER"
+
+# Initialize counter
+COUNT=1
+
+# Initialize array to store renamed file names
+declare -a RENAMED_FILES
+
+# Find all .jpg files in the folder, sort them, and take the first 10
+for file in $(find "$FOLDER_PATH" -type f -name "*.jpg" | sort | head -10); do
+    # Create new filename with padded counter
+    NEW_NAME="sun-foto-$(printf "%02d" $COUNT).jpg"
+    
+    # Copy file to the new folder with the new name
+    cp "$file" "$RENAMED_FOLDER/$NEW_NAME"
+    
+    # Add the new name to the array
+    RENAMED_FILES+=("$NEW_NAME")
+    
+    # Output file details
+    echo "File renamed: $NEW_NAME"
+    echo "Owner: $(stat -c "%U" "$RENAMED_FOLDER/$NEW_NAME")"
+    echo "Size in bytes: $(stat -c "%s" "$RENAMED_FOLDER/$NEW_NAME")"
+    echo "------------------------"
+    
+    # Increment counter
+    ((COUNT++))
+done
+
+# Use until loop to iterate through the array and print file names
+echo "List of renamed files:"
+INDEX=0
+until [ $INDEX -ge ${#RENAMED_FILES[@]} ]; do
+    echo "${RENAMED_FILES[$INDEX]}"
+    ((INDEX++))
+done
+
+# Create a compressed archive of the folder in home directory
+BACKUP_FILE=~/backup-$(date +%d-%m-%y).tar.gz
+tar -czf "$BACKUP_FILE" "$RENAMED_FOLDER"
+
+echo "Backup created: $BACKUP_FILE"
+
+# Output the content of the home directory to confirm success
+echo "Content of home directory:"
+ls -l ~/ | grep "backup-"
+
+exit 0
+
+
+
+This script:
+
+- Checks if a folder path argument is provided
+- Verifies that the folder exists
+- Creates a new folder for the renamed files (with today's date)
+- Finds the first 10 jpg files in the specified folder
+- Renames each file with the pattern "sun-foto-XX.jpg" (where XX is a padded number)
+- Outputs the name, owner, and size of each renamed file
+- Stores the renamed filenames in an array
+- Uses an until loop to iterate through the array and print all file names
+- Creates a compressed tar archive of the folder in the home directory
+- Displays the content of the home directory to show the backup was created successfully
+
+You can run this script by making it executable (chmod +x script.sh) and then calling it with a folder path: ./script.sh /path/to/folder
